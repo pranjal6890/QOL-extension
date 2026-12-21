@@ -4,8 +4,8 @@
   const STEP = 0.1;
   const SPEED_PREFIX = "video-speed:";
   const DEFAULT_SHORTCUTS = {
-    increase: "Ctrl+Shift+ArrowUp",
-    decrease: "Ctrl+Shift+ArrowDown",
+    increase: "D",
+    decrease: "S",
   };
 
   const records = new WeakMap();
@@ -276,8 +276,16 @@
       rect.left < innerWidth;
     host.hidden = !visible;
     if (visible) {
-      host.style.left = `${Math.max(0, rect.left + 8)}px`;
-      host.style.top = `${Math.max(0, rect.top + 8)}px`;
+      host.style.setProperty(
+        "left",
+        `${Math.max(0, rect.left + 8)}px`,
+        "important",
+      );
+      host.style.setProperty(
+        "top",
+        `${Math.max(0, rect.top + 8)}px`,
+        "important",
+      );
     }
   }
 
