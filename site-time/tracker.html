@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>All-in-One | Site Time</title>
+    <link rel="stylesheet" href="tracker.css" />
+    <script src="tracker.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">ALL-IN-ONE</p>
+          <h1>Site time</h1>
+        </div>
+        <div class="header-actions">
+          <span class="live-mark" aria-label="Tracking on this device"></span>
+          <button
+            id="expand-view"
+            class="expand-button"
+            type="button"
+            aria-label="Open full dashboard"
+            title="Open full dashboard"
+          >
+            <span aria-hidden="true">⤢</span><span>Expand</span>
+          </button>
+        </div>
+      </header>
+      <section class="summary" aria-label="Total tracked time">
+        <span id="period-label">This month</span>
+        <strong id="total-time">0m</strong>
+      </section>
+      <nav class="period-toolbar" aria-label="Choose date range">
+        <div id="month-controls" class="month-controls">
+          <button
+            id="previous-month"
+            class="tool-button"
+            type="button"
+            aria-label="Previous month"
+          >
+            ‹
+          </button>
+          <input id="month-picker" type="month" aria-label="Select month" />
+          <button
+            id="next-month"
+            class="tool-button"
+            type="button"
+            aria-label="Next month"
+          >
+            ›
+          </button>
+        </div>
+        <button id="all-time" class="tool-button" type="button">
+          All time
+        </button>
+      </nav>
+      <section aria-label="Time by website">
+        <div class="list-heading">
+          <h2>Websites</h2>
+          <button id="clear-data" type="button">Clear</button>
+        </div>
+        <ul id="site-list"></ul>
+        <p id="empty-state" hidden>No site time recorded yet.</p>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <footer id="privacy-note">
+        Local history is retained until you clear it or remove the extension.
+      </footer>
+    </main>
+  </body>
+</html>
