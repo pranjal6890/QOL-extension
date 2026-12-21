@@ -1,6 +1,6 @@
 const DEFAULT_SHORTCUTS = {
-  increase: "Ctrl+Shift+ArrowUp",
-  decrease: "Ctrl+Shift+ArrowDown",
+  increase: "D",
+  decrease: "S",
 };
 
 const status = document.querySelector("#status");
@@ -24,7 +24,6 @@ function shortcutFromEvent(event) {
   if (event.altKey) modifiers.push("Alt");
   if (event.shiftKey) modifiers.push("Shift");
   if (event.metaKey) modifiers.push("Meta");
-  if (!modifiers.length) return null;
   const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
   if (["Escape", "Backspace", "Tab"].includes(key)) return null;
   return [...modifiers, key].join("+");
@@ -41,7 +40,7 @@ async function saveShortcuts() {
 for (const button of buttons) {
   button.addEventListener("click", () => {
     recordingAction = button.dataset.action;
-    status.textContent = "Use a modifier key with another key";
+    status.textContent = "Press a key, with or without modifiers";
     render();
   });
 }
