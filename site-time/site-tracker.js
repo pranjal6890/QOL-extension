@@ -7,9 +7,13 @@
   let heartbeatTimer = 0;
 
   function sendActivity(active) {
-    chrome.runtime
-      .sendMessage({ type: "site-time:activity", active, pageToken })
-      .catch(() => {});
+    try {
+      chrome.runtime
+        .sendMessage({ type: "site-time:activity", active, pageToken })
+        .catch(() => {});
+    } catch {
+      // The page can outlive an extension reload; refresh it to resume tracking.
+    }
   }
 
   function stopTracking() {
@@ -32,7 +36,7 @@
     sendActivity(true);
     if (!heartbeatTimer) {
       heartbeatTimer = window.setInterval(
-        () => sendActivity(true),
+        updateActivity,
         HEARTBEAT_INTERVAL_MS,
       );
     }
@@ -44,4 +48,6 @@
   window.addEventListener("pagehide", stopTracking);
   document.addEventListener("visibilitychange", updateActivity);
   updateActivity();
+  window.setTimeout(updateActivity, 250);
+  window.setTimeout(updateActivity, 1000);
 })();

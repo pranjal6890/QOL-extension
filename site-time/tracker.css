@@ -12,7 +12,7 @@
 body {
   margin: 0;
   min-width: 320px;
-  width: 380px;
+  width: 420px;
   background:
     radial-gradient(ellipse at 12% 0%, rgba(0, 255, 88, 0.09), transparent 55%),
     repeating-linear-gradient(
@@ -135,13 +135,13 @@ footer {
   gap: 8px;
   margin-bottom: 15px;
 }
-.month-controls {
+.date-controls {
   gap: 5px;
 }
-.month-controls[hidden] {
+.date-controls[hidden] {
   display: none;
 }
-#month-picker {
+#date-picker {
   background: rgba(0, 17, 7, 0.76);
   border: 1px solid rgba(75, 255, 125, 0.24);
   border-radius: 5px;
@@ -150,6 +150,10 @@ footer {
   font-size: 11px;
   min-height: 32px;
   padding: 0 6px;
+}
+.refresh-button {
+  font-size: 19px;
+  line-height: 1;
 }
 .list-heading {
   border-bottom: 1px solid rgba(75, 255, 125, 0.2);
@@ -160,6 +164,32 @@ h2 {
   font-size: 13px;
   font-weight: 600;
   margin: 0;
+}
+.year-heading,
+.month-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+.year-heading {
+  border-bottom: 1px solid rgba(75, 255, 125, 0.2);
+  color: #67ff8b;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 8px;
+  min-height: 38px;
+}
+.month-heading {
+  color: #95dba4;
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 34px;
+  padding-left: 12px;
+}
+.year-heading span:last-child,
+.month-heading span:last-child {
+  color: #70c786;
+  font-variant-numeric: tabular-nums;
 }
 #clear-data {
   background: none;
@@ -185,6 +215,7 @@ h2 {
   border-bottom: 1px solid rgba(75, 255, 125, 0.12);
   gap: 12px;
   min-height: 40px;
+  padding-left: 24px;
 }
 .site-name {
   color: #b7e9c2;

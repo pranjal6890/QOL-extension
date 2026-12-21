@@ -32,27 +32,36 @@
         <strong id="total-time">0m</strong>
       </section>
       <nav class="period-toolbar" aria-label="Choose date range">
-        <div id="month-controls" class="month-controls">
+        <div id="date-controls" class="date-controls">
           <button
-            id="previous-month"
+            id="previous-day"
             class="tool-button"
             type="button"
-            aria-label="Previous month"
+            aria-label="Previous day"
           >
             ‹
           </button>
-          <input id="month-picker" type="month" aria-label="Select month" />
+          <input id="date-picker" type="date" aria-label="Select day" />
           <button
-            id="next-month"
+            id="next-day"
             class="tool-button"
             type="button"
-            aria-label="Next month"
+            aria-label="Next day"
           >
             ›
           </button>
         </div>
         <button id="all-time" class="tool-button" type="button">
           All time
+        </button>
+        <button
+          id="refresh-data"
+          class="tool-button refresh-button"
+          type="button"
+          aria-label="Refresh tracked time"
+          title="Refresh tracked time"
+        >
+          ↻
         </button>
       </nav>
       <section aria-label="Time by website">

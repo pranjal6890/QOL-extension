@@ -54,7 +54,9 @@ async function handleActivity(message, sender) {
   if (typeof message.pageToken !== "string") return;
 
   const now = Date.now();
-  const site = message.active ? getHostname(sender.url) : null;
+  const site = message.active
+    ? getHostname(sender.url || sender.tab.url)
+    : null;
   const { [DAILY_TOTALS_KEY]: savedTotals, [STATE_KEY]: savedState } =
     await chrome.storage.local.get([DAILY_TOTALS_KEY, STATE_KEY]);
   const dailyTotals =
@@ -97,12 +99,30 @@ async function clearTotals() {
   });
 }
 
+async function refreshTotals() {
+  const now = Date.now();
+  const { [DAILY_TOTALS_KEY]: savedTotals, [STATE_KEY]: savedState } =
+    await chrome.storage.local.get([DAILY_TOTALS_KEY, STATE_KEY]);
+  const dailyTotals =
+    savedTotals && typeof savedTotals === "object" ? savedTotals : {};
+  addElapsed(dailyTotals, savedState, now);
+  const state = savedState?.active
+    ? { ...savedState, lastAt: now }
+    : savedState;
+  await chrome.storage.local.set({
+    [DAILY_TOTALS_KEY]: dailyTotals,
+    [STATE_KEY]: state,
+  });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   let operation;
   if (message?.type === "site-time:activity") {
     operation = () => handleActivity(message, sender);
   } else if (message?.type === "site-time:clear") {
     operation = clearTotals;
+  } else if (message?.type === "site-time:refresh") {
+    operation = refreshTotals;
   } else {
     return;
   }

@@ -5,26 +5,37 @@ const totalTime = document.querySelector("#total-time");
 const emptyState = document.querySelector("#empty-state");
 const clearButton = document.querySelector("#clear-data");
 const periodLabel = document.querySelector("#period-label");
-const monthControls = document.querySelector("#month-controls");
-const monthPicker = document.querySelector("#month-picker");
-const previousMonthButton = document.querySelector("#previous-month");
-const nextMonthButton = document.querySelector("#next-month");
+const dateControls = document.querySelector("#date-controls");
+const datePicker = document.querySelector("#date-picker");
+const previousDayButton = document.querySelector("#previous-day");
+const nextDayButton = document.querySelector("#next-day");
 const allTimeButton = document.querySelector("#all-time");
 const expandButton = document.querySelector("#expand-view");
+const refreshButton = document.querySelector("#refresh-data");
 const status = document.querySelector("#status");
 const expandedView =
   new URLSearchParams(location.search).get("view") === "full";
-const currentMonth = toMonthValue(new Date());
-let selectedMonth = currentMonth;
+const today = toDateValue(new Date());
+let selectedDate = today;
 let showAllTime = false;
 
 document.body.classList.toggle("expanded", expandedView);
 expandButton.hidden = expandedView;
-monthPicker.value = selectedMonth;
-monthPicker.max = currentMonth;
+datePicker.value = selectedDate;
+datePicker.max = today;
 
-function toMonthValue(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+function toDateValue(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function formatDate(dateValue) {
+  const [year, month, day] = dateValue.split("-").map(Number);
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(year, month - 1, day));
 }
 
 function formatMonth(monthValue) {
@@ -50,49 +61,105 @@ async function renderTotals() {
     [DAILY_TOTALS_KEY]: dailyTotals = {},
     [LEGACY_TOTALS_KEY]: legacyTotals = {},
   } = await chrome.storage.local.get([DAILY_TOTALS_KEY, LEGACY_TOTALS_KEY]);
-  const totalsBySite = new Map();
-  const addTotals = (totals) => {
+  const addTotals = (totals, target = new Map()) => {
     for (const [site, milliseconds] of Object.entries(totals || {})) {
       if (site && Number.isFinite(milliseconds) && milliseconds > 0) {
-        totalsBySite.set(site, (totalsBySite.get(site) || 0) + milliseconds);
+        target.set(site, (target.get(site) || 0) + milliseconds);
       }
     }
+    return target;
   };
 
+  let total = 0;
+  siteList.replaceChildren();
   if (showAllTime) {
-    for (const dailyTotalsForDate of Object.values(dailyTotals)) {
-      addTotals(dailyTotalsForDate);
+    const months = new Map();
+    for (const [date, dailyTotalsForDate] of Object.entries(dailyTotals).sort(
+      ([left], [right]) => right.localeCompare(left),
+    )) {
+      const month = date.slice(0, 7);
+      const sites = months.get(month) || new Map();
+      addTotals(dailyTotalsForDate, sites);
+      months.set(month, sites);
     }
-    addTotals(legacyTotals);
+
+    const years = new Map();
+    for (const [month, sites] of months) {
+      const year = month.slice(0, 4);
+      const yearTotal = years.get(year) || new Map();
+      for (const [site, milliseconds] of sites) {
+        yearTotal.set(site, (yearTotal.get(site) || 0) + milliseconds);
+        total += milliseconds;
+      }
+      years.set(year, yearTotal);
+    }
+
+    const legacySites = addTotals(legacyTotals);
+    for (const [site, milliseconds] of legacySites) {
+      total += milliseconds;
+    }
+
     periodLabel.textContent = "All recorded time";
-  } else {
-    for (const [date, dailyTotalsForDate] of Object.entries(dailyTotals)) {
-      if (date.startsWith(selectedMonth)) addTotals(dailyTotalsForDate);
+    for (const [year, yearSites] of years) {
+      const yearTotal = [...yearSites.values()].reduce(
+        (sum, value) => sum + value,
+        0,
+      );
+      appendHeading(year, yearTotal, "year-heading");
+      for (const [month, sites] of months) {
+        if (!month.startsWith(year)) continue;
+        const monthTotal = [...sites.values()].reduce(
+          (sum, value) => sum + value,
+          0,
+        );
+        appendHeading(formatMonth(month), monthTotal, "month-heading");
+        appendSiteRows(sites);
+      }
     }
-    periodLabel.textContent = formatMonth(selectedMonth);
+    if (legacySites.size) {
+      const legacyTotal = [...legacySites.values()].reduce(
+        (sum, value) => sum + value,
+        0,
+      );
+      appendHeading("Earlier saved totals", legacyTotal, "year-heading");
+      appendSiteRows(legacySites);
+    }
+  } else {
+    const selectedTotals = addTotals(dailyTotals[selectedDate]);
+    total = [...selectedTotals.values()].reduce((sum, value) => sum + value, 0);
+    periodLabel.textContent = formatDate(selectedDate);
+    appendSiteRows(selectedTotals);
   }
 
-  const entries = [...totalsBySite.entries()]
-    .filter(
-      ([site, milliseconds]) =>
-        site && Number.isFinite(milliseconds) && milliseconds > 0,
-    )
-    .sort((left, right) => right[1] - left[1]);
-
-  const total = entries.reduce(
-    (sum, [, milliseconds]) => sum + milliseconds,
-    0,
-  );
   totalTime.textContent = formatDuration(total);
-  siteList.replaceChildren();
-  emptyState.hidden = entries.length > 0;
+  emptyState.hidden = total > 0;
   emptyState.textContent = showAllTime
     ? "No site time recorded yet."
-    : `No site time recorded for ${formatMonth(selectedMonth)}.`;
-  monthControls.hidden = showAllTime;
-  allTimeButton.textContent = showAllTime ? "Month view" : "All time";
-  nextMonthButton.disabled = selectedMonth >= currentMonth;
+    : `No site time recorded for ${formatDate(selectedDate)}.`;
+  dateControls.hidden = showAllTime;
+  allTimeButton.textContent = showAllTime ? "Daily view" : "All time";
+  nextDayButton.disabled = selectedDate >= today;
+  status.textContent = `Updated ${new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date())}`;
+}
 
+function appendHeading(label, milliseconds, className) {
+  const heading = document.createElement("li");
+  heading.className = className;
+  const name = document.createElement("span");
+  name.textContent = label;
+  const time = document.createElement("span");
+  time.textContent = formatDuration(milliseconds);
+  heading.append(name, time);
+  siteList.append(heading);
+}
+
+function appendSiteRows(sites) {
+  const entries = [...sites.entries()].sort(
+    (left, right) => right[1] - left[1],
+  );
   for (const [site, milliseconds] of entries) {
     const row = document.createElement("li");
     row.className = "site-row";
@@ -107,19 +174,19 @@ async function renderTotals() {
   }
 }
 
-function shiftMonth(amount) {
-  const [year, month] = selectedMonth.split("-").map(Number);
-  selectedMonth = toMonthValue(new Date(year, month - 1 + amount, 1));
-  monthPicker.value = selectedMonth;
+function shiftDay(amount) {
+  const [year, month, day] = selectedDate.split("-").map(Number);
+  selectedDate = toDateValue(new Date(year, month - 1, day + amount));
+  datePicker.value = selectedDate;
   showAllTime = false;
   renderTotals();
 }
 
-previousMonthButton.addEventListener("click", () => shiftMonth(-1));
-nextMonthButton.addEventListener("click", () => shiftMonth(1));
-monthPicker.addEventListener("change", () => {
-  if (!monthPicker.value) return;
-  selectedMonth = monthPicker.value;
+previousDayButton.addEventListener("click", () => shiftDay(-1));
+nextDayButton.addEventListener("click", () => shiftDay(1));
+datePicker.addEventListener("change", () => {
+  if (!datePicker.value) return;
+  selectedDate = datePicker.value;
   showAllTime = false;
   renderTotals();
 });
@@ -132,6 +199,18 @@ expandButton.addEventListener("click", () => {
   const dashboardUrl = new URL(chrome.runtime.getURL("site-time/tracker.html"));
   dashboardUrl.searchParams.set("view", "full");
   chrome.tabs.create({ url: dashboardUrl.href });
+});
+
+refreshButton.addEventListener("click", async () => {
+  refreshButton.disabled = true;
+  try {
+    await chrome.runtime.sendMessage({ type: "site-time:refresh" });
+    await renderTotals();
+  } catch {
+    status.textContent = "Could not refresh site time";
+  } finally {
+    refreshButton.disabled = false;
+  }
 });
 
 clearButton.addEventListener("click", async () => {
