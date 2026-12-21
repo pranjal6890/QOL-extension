@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video Speed Controls Settings</title>
+    <link rel="stylesheet" href="options.css" />
+    <script src="options.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">VIDEO SPEED CONTROLS</p>
+        <h1>Keyboard shortcuts</h1>
+      </header>
+      <section aria-label="Playback shortcuts">
+        <div class="shortcut-row">
+          <div>
+            <h2>Increase speed</h2>
+            <p>Raise the active video by 0.1x</p>
+          </div>
+          <button
+            class="shortcut"
+            type="button"
+            data-action="increase"
+            aria-label="Set increase speed shortcut"
+          ></button>
+        </div>
+        <div class="shortcut-row">
+          <div>
+            <h2>Decrease speed</h2>
+            <p>Lower the active video by 0.1x</p>
+          </div>
+          <button
+            class="shortcut"
+            type="button"
+            data-action="decrease"
+            aria-label="Set decrease speed shortcut"
+          ></button>
+        </div>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  background: #edf2ef;
+  color: #202a26;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 340px;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(
+      circle at 8% 12%,
+      rgba(155, 201, 178, 0.28),
+      transparent 28rem
+    ),
+    linear-gradient(135deg, #f3f6f2, #e8efeb);
+}
+
+main {
+  margin: 0 auto;
+  max-width: 680px;
+  padding: 72px 28px;
+}
+
+.eyebrow {
+  color: #507264;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0 0 14px;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+h1 {
+  font:
+    600 32px/1.15 "Segoe UI Variable",
+    "Segoe UI",
+    sans-serif;
+  margin-bottom: 34px;
+}
+
+section {
+  border-top: 1px solid #cbd6d0;
+}
+
+.shortcut-row {
+  align-items: center;
+  border-bottom: 1px solid #cbd6d0;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  min-height: 92px;
+}
+
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.shortcut-row p {
+  color: #63716b;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+.shortcut {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid #b8c8bf;
+  border-radius: 6px;
+  color: #283a32;
+  cursor: pointer;
+  font:
+    600 12px "Segoe UI Variable",
+    "Segoe UI",
+    sans-serif;
+  min-height: 38px;
+  min-width: 166px;
+  padding: 0 12px;
+}
+
+.shortcut:hover,
+.shortcut:focus-visible {
+  border-color: #4a8069;
+  outline: 2px solid rgba(74, 128, 105, 0.18);
+}
+.shortcut[data-recording="true"] {
+  background: #d7eadf;
+  border-color: #4a8069;
+}
+#status {
+  color: #507264;
+  font-size: 12px;
+  min-height: 18px;
+  padding-top: 16px;
+}
+
+@media (max-width: 460px) {
+  main {
+    padding: 48px 20px;
+  }
+  .shortcut-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 0;
+  }
+  .shortcut {
+    min-width: 0;
+    width: 100%;
+  }
+}
