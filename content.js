@@ -1,11 +1,16 @@
 (() => {
   const MIN_RATE = 0.1;
-  const MAX_RATE = 4;
+  const MAX_RATE = 16;
   const STEP = 0.1;
+  const CONTROL_HIDE_DELAY_MS = 5000;
   const SPEED_PREFIX = "video-speed:";
   const DEFAULT_SHORTCUTS = {
     increase: "D",
     decrease: "S",
+  };
+  const LEGACY_SHORTCUTS = {
+    increase: "Ctrl+Shift+ArrowUp",
+    decrease: "Ctrl+Shift+ArrowDown",
   };
 
   const records = new WeakMap();
@@ -119,6 +124,16 @@
     return Math.min(MAX_RATE, Math.max(MIN_RATE, Math.round(rate * 100) / 100));
   }
 
+  function resolveShortcuts(stored = {}) {
+    const resolved = { ...DEFAULT_SHORTCUTS, ...stored };
+    for (const action of Object.keys(DEFAULT_SHORTCUTS)) {
+      if (resolved[action] === LEGACY_SHORTCUTS[action]) {
+        resolved[action] = DEFAULT_SHORTCUTS[action];
+      }
+    }
+    return resolved;
+  }
+
   function setRate(record, rate, persist = true) {
     const nextRate = clampRate(rate);
     record.video.playbackRate = nextRate;
@@ -210,13 +225,17 @@
       window.clearTimeout(record.hoverTimer);
       host.classList.add("visible");
       lastActiveVideo = video;
+      hideSoon();
     };
     const hideSoon = () => {
       window.clearTimeout(record.hoverTimer);
       record.hoverTimer = window.setTimeout(() => {
-        if (!controls.matches(":hover") && !video.matches(":hover"))
-          host.classList.remove("visible");
-      }, 180);
+        if (controls.matches(":hover")) {
+          hideSoon();
+          return;
+        }
+        host.classList.remove("visible");
+      }, CONTROL_HIDE_DELAY_MS);
     };
     video.addEventListener("pointerenter", show);
     video.addEventListener("pointerleave", hideSoon);
@@ -233,8 +252,10 @@
       lastActiveVideo = video;
     });
     video.addEventListener("ratechange", () => {
-      rateLabel.textContent = formatRate(video.playbackRate);
-      saveRate(record, video.playbackRate);
+      const rate = clampRate(video.playbackRate);
+      if (rate !== video.playbackRate) video.playbackRate = rate;
+      rateLabel.textContent = formatRate(rate);
+      saveRate(record, rate);
     });
     video.addEventListener("loadedmetadata", () => {
       const nextIdentity = videoIdentity(video);
@@ -363,13 +384,17 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.shortcuts?.newValue) {
-      shortcuts = { ...DEFAULT_SHORTCUTS, ...changes.shortcuts.newValue };
+      shortcuts = resolveShortcuts(changes.shortcuts.newValue);
+      chrome.storage.local.set({ shortcuts }).catch(() => {});
     }
   });
   chrome.storage.local
     .get("shortcuts")
     .then(({ shortcuts: stored }) => {
-      if (stored) shortcuts = { ...DEFAULT_SHORTCUTS, ...stored };
+      if (stored) {
+        shortcuts = resolveShortcuts(stored);
+        chrome.storage.local.set({ shortcuts }).catch(() => {});
+      }
     })
     .catch(() => {});
 

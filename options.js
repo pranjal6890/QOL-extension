@@ -2,11 +2,25 @@ const DEFAULT_SHORTCUTS = {
   increase: "D",
   decrease: "S",
 };
+const LEGACY_SHORTCUTS = {
+  increase: "Ctrl+Shift+ArrowUp",
+  decrease: "Ctrl+Shift+ArrowDown",
+};
 
 const status = document.querySelector("#status");
 const buttons = [...document.querySelectorAll(".shortcut")];
 let shortcuts = { ...DEFAULT_SHORTCUTS };
 let recordingAction = null;
+
+function resolveShortcuts(stored = {}) {
+  const resolved = { ...DEFAULT_SHORTCUTS, ...stored };
+  for (const action of Object.keys(DEFAULT_SHORTCUTS)) {
+    if (resolved[action] === LEGACY_SHORTCUTS[action]) {
+      resolved[action] = DEFAULT_SHORTCUTS[action];
+    }
+  }
+  return resolved;
+}
 
 function render() {
   for (const button of buttons) {
@@ -80,7 +94,10 @@ document.addEventListener(
 chrome.storage.local
   .get("shortcuts")
   .then(({ shortcuts: stored }) => {
-    if (stored) shortcuts = { ...DEFAULT_SHORTCUTS, ...stored };
+    if (stored) {
+      shortcuts = resolveShortcuts(stored);
+      chrome.storage.local.set({ shortcuts }).catch(() => {});
+    }
     render();
   })
   .catch(() => {
