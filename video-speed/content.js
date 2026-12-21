@@ -157,9 +157,13 @@
 
   function saveRate(record, rate) {
     const key = storageKey(record.identity);
-    chrome.storage.local
-      .set({ [key]: { identity: record.identity, rate } })
-      .catch(() => {});
+    try {
+      chrome.storage.local
+        .set({ [key]: { identity: record.identity, rate } })
+        .catch(() => {});
+    } catch {
+      // The page can outlive an extension reload; keep local playback controls working.
+    }
   }
 
   async function restoreRate(record, identity = record.identity) {

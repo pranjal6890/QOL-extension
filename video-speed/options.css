@@ -16,10 +16,10 @@ body {
   background-image:
     radial-gradient(
       circle at 8% 12%,
-      rgba(155, 201, 178, 0.28),
+      rgba(19, 19, 19, 0.28),
       transparent 28rem
     ),
-    linear-gradient(135deg, #f3f6f2, #e8efeb);
+    linear-gradient(135deg, #060706, #1b3b31);
 }
 
 main {
