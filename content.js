@@ -3,6 +3,8 @@
   const MAX_RATE = 16;
   const STEP = 0.1;
   const CONTROL_HIDE_DELAY_MS = 5000;
+  const KEY_REPEAT_DELAY_MS = 350;
+  const KEY_REPEAT_INTERVAL_MS = 100;
   const SPEED_PREFIX = "video-speed:";
   const DEFAULT_SHORTCUTS = {
     increase: "D",
@@ -18,26 +20,35 @@
   let shortcuts = { ...DEFAULT_SHORTCUTS };
   let animationFrame = 0;
   let lastActiveVideo = null;
+  let heldShortcutCode = "";
+  let repeatDelayTimer = 0;
+  let repeatIntervalTimer = 0;
 
   const style = document.createElement("style");
   style.textContent = `
     .controls {
       align-items: center;
-      background: rgba(18, 22, 27, 0.74);
-      backdrop-filter: blur(12px) saturate(150%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 7px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+      background:
+        linear-gradient(145deg, rgba(170, 190, 205, 0.1), rgba(100, 120, 135, 0.025) 42%, rgba(12, 18, 25, 0.06)),
+        rgba(28, 34, 42, 0.14);
+      backdrop-filter: blur(10px) saturate(145%);
+      border: 1px solid rgba(164, 184, 198, 0.2);
+      border-radius: 9px;
+      box-sizing: border-box;
+      box-shadow: inset 0 1px 0 rgba(190, 205, 216, 0.12), 0 3px 12px rgba(0, 0, 0, 0.12);
       color: #fff;
       display: flex;
       font: 500 12px/1 system-ui, sans-serif;
       gap: 2px;
+      height: 30px;
       opacity: 0;
       padding: 3px;
       pointer-events: none;
       transform: translateY(-2px);
       transition: opacity 130ms ease, transform 130ms ease;
       visibility: hidden;
+      width: max-content;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
       white-space: nowrap;
     }
     :host(.visible) .controls,
@@ -140,6 +151,7 @@
     record.rateLabel.textContent = formatRate(nextRate);
     record.userChanged = true;
     lastActiveVideo = record.video;
+    record.showControls?.();
     if (persist) saveRate(record, nextRate);
   }
 
@@ -227,6 +239,7 @@
       lastActiveVideo = video;
       hideSoon();
     };
+    record.showControls = show;
     const hideSoon = () => {
       window.clearTimeout(record.hoverTimer);
       record.hoverTimer = window.setTimeout(() => {
@@ -364,23 +377,58 @@
     );
   }
 
+  function stopRateRepeat() {
+    window.clearTimeout(repeatDelayTimer);
+    window.clearInterval(repeatIntervalTimer);
+    repeatDelayTimer = 0;
+    repeatIntervalTimer = 0;
+    heldShortcutCode = "";
+  }
+
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.repeat || isEditable(event.target)) return;
+      if (isEditable(event.target)) {
+        stopRateRepeat();
+        return;
+      }
       const key = normalizeKey(event);
       const direction =
         key === shortcuts.increase ? 1 : key === shortcuts.decrease ? -1 : 0;
       if (!direction) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
       const video = targetVideo(event);
       const record = video && records.get(video);
       if (!record) return;
-      event.preventDefault();
-      event.stopPropagation();
       setRate(record, video.playbackRate + direction * STEP);
+      stopRateRepeat();
+      heldShortcutCode = event.code || key;
+      repeatDelayTimer = window.setTimeout(() => {
+        repeatIntervalTimer = window.setInterval(() => {
+          if (!record.video.isConnected || isEditable(document.activeElement)) {
+            stopRateRepeat();
+            return;
+          }
+          setRate(record, record.video.playbackRate + direction * STEP);
+        }, KEY_REPEAT_INTERVAL_MS);
+      }, KEY_REPEAT_DELAY_MS);
     },
     true,
   );
+
+  window.addEventListener(
+    "keyup",
+    (event) => {
+      if (event.code === heldShortcutCode) stopRateRepeat();
+    },
+    true,
+  );
+  window.addEventListener("blur", stopRateRepeat);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopRateRepeat();
+  });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.shortcuts?.newValue) {
