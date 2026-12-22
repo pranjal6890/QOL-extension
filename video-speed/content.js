@@ -5,7 +5,7 @@
   const CONTROL_HIDE_DELAY_MS = 5000;
   const KEY_REPEAT_DELAY_MS = 350;
   const KEY_REPEAT_INTERVAL_MS = 100;
-  const SPEED_PREFIX = "video-speed:";
+  const SPEED_PREFIX = "video-speed:site:";
   const DEFAULT_SHORTCUTS = {
     increase: "D",
     decrease: "S",
@@ -17,9 +17,12 @@
 
   const records = new WeakMap();
   const activeVideos = new Set();
+  const speedStorageKey = `${SPEED_PREFIX}${hashIdentity(location.origin)}`;
   let shortcuts = { ...DEFAULT_SHORTCUTS };
   let animationFrame = 0;
   let lastActiveVideo = null;
+  let preferredRate = null;
+  let preferenceRevision = 0;
   let heldShortcutCode = "";
   let repeatDelayTimer = 0;
   let repeatIntervalTimer = 0;
@@ -88,45 +91,6 @@
     return `${(first >>> 0).toString(16)}${(second >>> 0).toString(16)}`;
   }
 
-  function stablePageUrl() {
-    try {
-      const url = new URL(location.href);
-      url.hash = "";
-      return url.href;
-    } catch {
-      return location.href;
-    }
-  }
-
-  function videoIdentity(video) {
-    const source =
-      video.currentSrc ||
-      video.src ||
-      video.querySelector("source[src]")?.src ||
-      "";
-    const marker =
-      video.dataset.videoId ||
-      video.id ||
-      source ||
-      video.poster ||
-      "unidentified";
-    const sameMarker = [...document.querySelectorAll("video")].filter(
-      (candidate) =>
-        (candidate.dataset.videoId ||
-          candidate.id ||
-          candidate.currentSrc ||
-          candidate.src ||
-          candidate.poster ||
-          "unidentified") === marker,
-    );
-    const occurrence = Math.max(0, sameMarker.indexOf(video));
-    return `${stablePageUrl()}|${marker}|${occurrence}`;
-  }
-
-  function storageKey(identity) {
-    return `${SPEED_PREFIX}${hashIdentity(identity)}`;
-  }
-
   function formatRate(rate) {
     return `${Number(rate.toFixed(2))}x`;
   }
@@ -149,33 +113,35 @@
     const nextRate = clampRate(rate);
     record.video.playbackRate = nextRate;
     record.rateLabel.textContent = formatRate(nextRate);
-    record.userChanged = true;
+    preferredRate = nextRate;
+    preferenceRevision += 1;
     lastActiveVideo = record.video;
     record.showControls?.();
-    if (persist) saveRate(record, nextRate);
+    if (persist) saveRate(nextRate);
   }
 
-  function saveRate(record, rate) {
-    const key = storageKey(record.identity);
+  function saveRate(rate) {
     try {
-      chrome.storage.local
-        .set({ [key]: { identity: record.identity, rate } })
-        .catch(() => {});
+      chrome.storage.local.set({ [speedStorageKey]: rate }).catch(() => {});
     } catch {
       // The page can outlive an extension reload; keep local playback controls working.
     }
   }
 
-  async function restoreRate(record, identity = record.identity) {
-    const key = storageKey(identity);
+  async function restoreRate(record) {
+    const revision = preferenceRevision;
     try {
-      const saved = (await chrome.storage.local.get(key))[key];
-      if (saved?.identity === identity && Number.isFinite(saved.rate)) {
-        record.identity = identity;
-        if (!record.userChanged && record.video.isConnected) {
-          record.video.playbackRate = clampRate(saved.rate);
-          record.rateLabel.textContent = formatRate(record.video.playbackRate);
-        }
+      const savedRate = (await chrome.storage.local.get(speedStorageKey))[
+        speedStorageKey
+      ];
+      if (
+        revision === preferenceRevision &&
+        Number.isFinite(savedRate) &&
+        record.video.isConnected
+      ) {
+        preferredRate = clampRate(savedRate);
+        record.video.playbackRate = preferredRate;
+        record.rateLabel.textContent = formatRate(record.video.playbackRate);
       }
     } catch {
       // Storage can be unavailable in restricted frames; playback still works for this page.
@@ -185,7 +151,6 @@
   function createRecord(video) {
     if (records.has(video)) return records.get(video);
 
-    const identity = videoIdentity(video);
     const host = document.createElement("div");
     host.className = "video-speed-control-host";
     const shadow = host.attachShadow({ mode: "open" });
@@ -217,8 +182,6 @@
       host,
       controls,
       rateLabel,
-      identity,
-      userChanged: false,
       hoverTimer: 0,
     };
     records.set(video, record);
@@ -267,27 +230,28 @@
     controls.addEventListener("pointerleave", hideSoon);
     video.addEventListener("play", () => {
       lastActiveVideo = video;
+      if (preferredRate !== null && video.playbackRate !== preferredRate) {
+        video.playbackRate = preferredRate;
+      }
     });
     video.addEventListener("ratechange", () => {
       const rate = clampRate(video.playbackRate);
       if (rate !== video.playbackRate) video.playbackRate = rate;
       rateLabel.textContent = formatRate(rate);
-      saveRate(record, rate);
     });
     video.addEventListener("loadedmetadata", () => {
-      const nextIdentity = videoIdentity(video);
-      if (nextIdentity !== record.identity) {
-        record.identity = nextIdentity;
-        if (!record.userChanged) restoreRate(record, nextIdentity);
+      if (preferredRate !== null) {
+        video.playbackRate = preferredRate;
+      } else {
+        restoreRate(record);
       }
     });
 
-    const initialRate = video.playbackRate;
-    restoreRate(record).then(() => {
-      if (!record.userChanged && video.playbackRate !== initialRate) {
-        rateLabel.textContent = formatRate(video.playbackRate);
-      }
-    });
+    if (preferredRate !== null) {
+      video.playbackRate = preferredRate;
+    } else {
+      restoreRate(record);
+    }
     schedulePositionUpdates();
     return record;
   }
